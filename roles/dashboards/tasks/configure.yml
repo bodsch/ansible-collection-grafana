@@ -1,6 +1,8 @@
 ---
 
 - name: check if there are any dashboards on our ansible controller
+  when:
+    - not running_in_check_mode
   delegate_to: localhost
   become: false
   ansible.builtin.find:
@@ -12,10 +14,14 @@
   register: found_dashboards
 
 - name: reduce the found dashboards to the subdirectories and remove the basepath
+  when:
+    - not running_in_check_mode
   ansible.builtin.set_fact:
-    sub_directories: "{{ found_dashboards | bodsch.grafana.sub_directories(path_reduce=grafana_dashboards_local_tmp_directory, uniq=True) }}"
+    grafana_dashboards_sub_directories: "{{ found_dashboards | bodsch.grafana.sub_directories(path_reduce=grafana_dashboards_local_tmp_directory, uniq=True) }}"
 
 - name: syncronize local dashboards to our remote system
+  when:
+    - not running_in_check_mode
   ansible.posix.synchronize:
     src: "{{ grafana_dashboards_local_tmp_directory }}/"
     dest: "{{ grafana_dashboards_remote_tmp_directory }}/"
@@ -27,6 +33,8 @@
       - "--quiet"
 
 - name: syncronize changed dashboards
+  when:
+    - not running_in_check_mode
   become: true
   bodsch.grafana.sync_dashboards:
     source_directory: "{{ grafana_dashboards_remote_tmp_directory }}/"
@@ -36,6 +44,8 @@
   register: sync_out
 
 - name: change ownership
+  when:
+    - not running_in_check_mode
   ansible.builtin.file:
     path: "{{ grafana_data_dir }}/dashboards/"
     group: grafana
@@ -44,6 +54,8 @@
   changed_when: false
 
 - name: create / update dashboards file (provisioning)
+  when:
+    - not running_in_check_mode
   become: true
   ansible.builtin.template:
     src: "provisioning.j2"
@@ -52,7 +64,7 @@
     group: grafana
     mode: "0644"
   loop:
-    "{{ sub_directories }}"
+    "{{ grafana_dashboards_sub_directories }}"
   notify:
     - restart grafana
 
