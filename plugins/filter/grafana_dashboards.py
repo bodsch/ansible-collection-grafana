@@ -18,7 +18,9 @@ class FilterModule:
 
     def sub_directories(self, data, path_reduce, uniq=True):
         """ """
-        display.v(f"bodsch.grafana.sub_directories(data: {data}, path_reduce: {path_reduce}, uniq: {uniq})")
+        display.v(
+            f"bodsch.grafana.sub_directories(data: {data}, path_reduce: {path_reduce}, uniq: {uniq})"
+        )
 
         file_list = []
 
@@ -52,8 +54,8 @@ class FilterModule:
 
         if isinstance(data, dict):
             """ """
-            _url = data.get('url', '')
-            _version = data.get('version', '')
+            _url = data.get("url", "")
+            _version = data.get("version", "")
 
             if len(_url) > 0 and len(_version) > 0:
                 string = f"{_url}/{_version}"

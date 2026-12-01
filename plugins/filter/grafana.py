@@ -1,7 +1,6 @@
 # python 3 headers, required if submitting to Ansible
 
 
-
 from ansible.utils.display import Display
 
 display = Display()
