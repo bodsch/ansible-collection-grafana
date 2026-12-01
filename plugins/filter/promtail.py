@@ -1,8 +1,6 @@
 # python 3 headers, required if submitting to Ansible
 
-from __future__ import absolute_import, print_function
 
-__metaclass__ = type
 
 import re
 
@@ -11,7 +9,7 @@ from ansible.utils.display import Display
 display = Display()
 
 
-class FilterModule(object):
+class FilterModule:
     """ """
 
     def filters(self):
@@ -32,12 +30,12 @@ class FilterModule(object):
             checksum = [
                 x
                 for x in data
-                if re.search(r"{}-{}-{}.zip".format(program, os, arch), x)
+                if re.search(rf"{program}-{os}-{arch}.zip", x)
             ][0]
 
         if isinstance(checksum, str):
             checksum = checksum.split(" ")[0]
 
-        display.v("= checksum: {}".format(checksum))
+        display.v(f"= checksum: {checksum}")
 
         return checksum
