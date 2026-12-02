@@ -5,6 +5,7 @@
   become: false
   run_once: true
   when:
+    - not running_in_check_mode
     - loki_version == "latest"
   block:
     - name: get latest release
@@ -33,19 +34,26 @@
 #     quiet: true
 
 - name: define download information
+  when:
+    - not running_in_check_mode
   ansible.builtin.set_fact:
     loki_release: "{{ loki_defaults_release | combine(loki_release, recursive=True) }}"
+  no_log: true
 
 - name: define delegate instance for download handling
+  when:
+    - not running_in_check_mode
+    - loki_direct_download
   ansible.builtin.set_fact:
     loki_delegate_to: "{{ ansible_facts.host }}"
     loki_local_tmp_directory: "{{
         lookup('env', 'CUSTOM_LOCAL_TMP_DIRECTORY') |
         default('/var/cache/ansible/loki', true) }}/{{ loki_version }}"
-  when:
-    - loki_direct_download
+  no_log: true
 
 - name: create download directory
+  when:
+    - not running_in_check_mode
   become: false
   delegate_to: "{{ loki_delegate_to }}"
   ansible.builtin.file:
@@ -53,24 +61,34 @@
     state: directory
     mode: "0750"
 
-- name: checksum
+# - name: checksum
+#   when:
+#     - not running_in_check_mode
+#   become: false
+#   delegate_to: localhost
+#   run_once: true
+#   block:
+- name: get checksum list
+  when:
+    - not running_in_check_mode
   become: false
   delegate_to: localhost
   run_once: true
-  block:
-    - name: get checksum list
-      bodsch.scm.github_checksum:
-        project: grafana
-        repository: loki
-        checksum_file: SHA256SUMS
-        user: "{{ lookup('env', 'GH_USER') | default(omit) }}"
-        password: "{{ lookup('env', 'GH_TOKEN') | default(omit) }}"
-        architecture: "{{ ansible_facts.architecture }}"
-        system: "{{ ansible_facts.system }}"
-        version: "v{{ loki_version }}"
-      register: _latest_checksum
+  bodsch.scm.github_checksum:
+    project: grafana
+    repository: loki
+    checksum_file: SHA256SUMS
+    user: "{{ lookup('env', 'GH_USER') | default(omit) }}"
+    password: "{{ lookup('env', 'GH_TOKEN') | default(omit) }}"
+    architecture: "{{ ansible_facts.architecture }}"
+    system: "{{ ansible_facts.system }}"
+    version: "v{{ loki_version }}"
+  register: _latest_checksum
+  no_log: true
 
 - name: download archives
+  when:
+    - not running_in_check_mode
   ansible.builtin.include_tasks: download/download.yml
   loop: "{{ loki_packages }}"
   loop_control:

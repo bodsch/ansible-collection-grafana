@@ -1,5 +1,9 @@
 ---
 
+- name: merge loki configuration between defaults and custom
+  ansible.builtin.set_fact:
+    loki_config_service: "{{ loki_defaults_config_service | combine(loki_config_service, recursive=True) }}"
+
 - name: user and group handling
   when:
     - loki_system_user != "root"
@@ -20,32 +24,52 @@
         createhome: false
         home: /nonexistent
 
-- name: create install directory
-  ansible.builtin.file:
-    path: "{{ loki_install_path }}"
-    state: directory
+- name: create loki directories
+  when:
+    - not running_in_check_mode
+  bodsch.core.directories:
     owner: "{{ loki_system_user }}"
     group: "{{ loki_system_group }}"
     mode: "0755"
+    paths:
+      - path: "{{ loki_install_path }}"
+      - path: "{{ loki_storage_dir }}"
+      - path: "{{ loki_storage_dir }}/index"
+      - path: "{{ loki_storage_dir }}/chunks"
+      - path: "{{ loki_storage_dir }}/wal"
+      - path: "{{ loki_storage_dir }}/compactor"
+      - path: "{{ loki_storage_dir }}/boltdb-shipper-active"
+      - path: "{{ loki_storage_dir }}/boltdb-shipper-cache"
+      - path: "{{ loki_storage_dir }}/rules"
+      - path: "{{ loki_storage_dir }}/rules-scratch"
+      - path: "{{ loki_storage_dir }}/ruler-wal"
 
-- name: create loki data directory
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: directory
-    owner: "{{ loki_system_user }}"
-    group: "{{ loki_system_group }}"
-    mode: "0755"
-  loop:
-    - "{{ loki_storage_dir }}"
-    - "{{ loki_storage_dir }}/index"
-    - "{{ loki_storage_dir }}/chunks"
-    - "{{ loki_storage_dir }}/wal"
-    - "{{ loki_storage_dir }}/compactor"
-    - "{{ loki_storage_dir }}/boltdb-shipper-active"
-    - "{{ loki_storage_dir }}/boltdb-shipper-cache"
-    - "{{ loki_storage_dir }}/rules"
-    - "{{ loki_storage_dir }}/rules-scratch"
-    - "{{ loki_storage_dir }}/ruler-wal"
+# - name: create install directory
+#   ansible.builtin.file:
+#     path: "{{ loki_install_path }}"
+#     state: directory
+#     owner: "{{ loki_system_user }}"
+#     group: "{{ loki_system_group }}"
+#     mode: "0755"
+#
+# - name: create loki data directory
+#   ansible.builtin.file:
+#     path: "{{ item }}"
+#     state: directory
+#     owner: "{{ loki_system_user }}"
+#     group: "{{ loki_system_group }}"
+#     mode: "0755"
+#   loop:
+#     - "{{ loki_storage_dir }}"
+#     - "{{ loki_storage_dir }}/index"
+#     - "{{ loki_storage_dir }}/chunks"
+#     - "{{ loki_storage_dir }}/wal"
+#     - "{{ loki_storage_dir }}/compactor"
+#     - "{{ loki_storage_dir }}/boltdb-shipper-active"
+#     - "{{ loki_storage_dir }}/boltdb-shipper-cache"
+#     - "{{ loki_storage_dir }}/rules"
+#     - "{{ loki_storage_dir }}/rules-scratch"
+#     - "{{ loki_storage_dir }}/ruler-wal"
 
 - name: detect installed loki binary
   ansible.builtin.stat:

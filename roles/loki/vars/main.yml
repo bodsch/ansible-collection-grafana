@@ -288,6 +288,14 @@ loki_defaults_release:
   api_url: https://api.github.com/repos/grafana/loki/releases
   file: "-{{ loki_version }}.{{ ansible_facts.system | lower }}-{{ system_architecture }}.zip"
 
+# loki_defaults_release:
+#   provider: github
+#   host: https://github.com
+#   project:  prometheus
+#   repository: alertmanager
+#   file: "alertmanager-{{ alertmanager_version }}.{{ ansible_facts.system | lower }}-{{ system_architecture }}.tar.gz"
+#   binary: alertmanager
+
 go_arch_map:
   x86_64: 'amd64'
   aarch64: 'arm64'
@@ -297,5 +305,14 @@ go_arch_map:
 system_architecture: "{{ go_arch_map[ansible_facts.architecture] | default(ansible_facts.architecture) }}"
 
 systemd_lib_directory: /lib/systemd/system
+
+_loki_gh_token: "{{ lookup('env', 'GH_TOKEN') }}"
+_loki_gh_user: "{{ lookup('env', 'GH_USER') }}"
+_loki_fj_token: "{{ lookup('env', 'FJ_TOKEN') }}"
+_loki_fj_user: "{{ lookup('env', 'FJ_USER') }}"
+
+# credentials matching the configured release provider (empty when unset)
+_loki_scm_token: "{{ _loki_fj_token if loki_release.provider == 'forgejo' else _loki_gh_token }}"
+_loki_scm_user: "{{ _loki_fj_user if loki_release.provider == 'forgejo' else _loki_gh_user }}"
 
 ...
