@@ -1,5 +1,23 @@
 ---
 
+# 3.6.12 ist die letzte verfügbare version
+- name: warn against unsupported promtail version
+  when:
+    - not promtail_version | bodsch.grafana.promtail_supported_version()
+  block:
+    - name: no longer supported
+      ansible.builtin.fail:
+        msg: "version {{ promtail_version }} of promtail is no longer supported."
+      ignore_errors: true
+
+    - name: wait 5 seconds to realise the message
+      delegate_to: localhost
+      ansible.builtin.wait_for:
+        timeout: 10
+
+    - name: full stop
+      ansible.builtin.meta: end_play
+
 - name: include OS specific configuration ({{ ansible_facts.distribution }} ({{ ansible_facts.os_family }}) {{ ansible_facts.distribution_major_version }})
   ansible.builtin.include_vars: "{{ lookup('first_found', params) }}"
   vars:
@@ -18,45 +36,25 @@
         - default.yaml
       skip: true
 
+- name: detect ansible check_mode
+  bodsch.core.check_mode:
+  register: _check_mode
+
+- name: define running_in_check_mode
+  ansible.builtin.set_fact:
+    running_in_check_mode: '{{ _check_mode.check_mode }}'
+
 - name: install dependency
+  when:
+    - not running_in_check_mode
+    - promtail_requirements | default([]) | count > 0
   ansible.builtin.package:
     name: "{{ promtail_requirements }}"
     state: present
 
-# - name: detect our installation path
-#   ansible.builtin.stat:
-#     path: "{{ promtail_install_path | dirname }}"
-#     get_checksum: false
-#   register: stat_promtail_path
-#   ignore_errors: true
-#
-# - name: old installation
-#   when:
-#     - stat_promtail_path is defined
-#     - stat_promtail_path.stat is defined
-#     - stat_promtail_path.stat.isdir is defined
-#     - not stat_promtail_path.stat.isdir
-#   block:
-#     - name: stop old service
-#       ansible.builtin.service:
-#         name: promtail
-#         state: stopped
-#         enabled: false
-#
-#     - name: remove installed systemd unit
-#       ansible.builtin.file:
-#         state: absent
-#         path: /etc/systemd/system/promtail.service
-#
-#     - name: remove installed promtail
-#       ansible.builtin.file:
-#         state: absent
-#         path: "{{ stat_promtail_path.stat.path }}"
-#
-# - name: flush handlers
-#   ansible.builtin.meta: flush_handlers
-
 - name: merge promtail configuration between defaults and custom
+  when:
+    - not running_in_check_mode
   ansible.builtin.set_fact:
     promtail_runtime: "{{ promtail_defaults_runtime | combine(promtail_runtime, recursive=True) }}"
     promtail_systemd: "{{ promtail_defaults_systemd | combine(promtail_systemd, recursive=True) }}"
@@ -66,11 +64,13 @@
     promtail_targets: "{{ promtail_defaults_targets | combine(promtail_targets, recursive=True) }}"
     promtail_limits: "{{ promtail_defaults_limits | combine(promtail_limits, recursive=True) }}"
     promtail_tracing: "{{ promtail_defaults_tracing | combine(promtail_tracing, recursive=True) }}"
+  no_log: true
 
 - name: fail when client are missing
+  when:
+    - not running_in_check_mode
+    - promtail_clients | default([]) | count == 0
   ansible.builtin.fail:
     msg: "least one client config should be provided"
-  when:
-    - promtail_clients | default([]) | count == 0
 
 ...

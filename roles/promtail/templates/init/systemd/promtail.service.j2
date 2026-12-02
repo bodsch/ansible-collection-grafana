@@ -12,13 +12,13 @@ Type                  = simple
 Environment           = "GOMAXPROCS={{ ansible_facts.processor_vcpus | default(ansible_facts.processor_count) }}"
 EnvironmentFile       = {{ promtail_defaults_directory }}/promtail
 
-User                  = {{ promtail_system_user }}
-Group                 = {{ promtail_system_group }}
+User                  = {{ promtail_system_user.owner }}
+Group                 = {{ promtail_system_user.group }}
 WorkingDirectory      = {{ promtail_storage_dir }}
 
 ExecReload            = /bin/kill -HUP $MAINPID
 
-ExecStartPre          = /bin/chown --recursive {{ promtail_system_user }}:{{ promtail_system_group }} {{ promtail_storage_dir }}
+ExecStartPre          = /bin/chown --recursive {{ promtail_system_user.owner }}:{{ promtail_system_user.group }} {{ promtail_storage_dir }}
 {% if promtail_version is version_compare('2.7', '>=' ) %}
 ExecStartPre          = /usr/bin/promtail -config.file {{ promtail_config_dir }}/promtail.yml -check-syntax -log.level debug
 {% endif %}

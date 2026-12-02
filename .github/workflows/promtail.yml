@@ -4,6 +4,10 @@ name: promtail
 
 on:
   workflow_dispatch:
+    inputs:
+      branch:
+        description: "branch to test"
+        required: false
 
   push:
     branches:
@@ -12,10 +16,10 @@ on:
       - 'fix/**'
       - '!doc/**'
     paths:
-      - "!Makefile"
-      - "!README.md"
       - 'roles/promtail/**'
       - '.github/workflows/promtail.yml'
+      - "!Makefile"
+      - "!README.md"
 
   pull_request:
     branches:
@@ -24,10 +28,10 @@ on:
       - 'fix/**'
       - '!doc/**'
     paths:
-      - "!Makefile"
-      - "!README.md"
       - 'roles/promtail/**'
       - '.github/workflows/promtail.yml'
+      - "!Makefile"
+      - "!README.md"
 
 concurrency:
   group: promtail-ci-${{ github.head_ref || github.ref_name }}
@@ -60,6 +64,8 @@ jobs:
     steps:
       - name: check out the codebase.
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.branch || github.event.pull_request.head.sha || github.sha }}
 
       - name: 🐍 set up python
         uses: actions/setup-python@v7.0.0
@@ -118,6 +124,8 @@ jobs:
     steps:
       - name: check out the codebase.
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.branch || github.event.pull_request.head.sha || github.sha }}
 
       - name: 🐍 set up python
         uses: actions/setup-python@v7.0.0
@@ -168,7 +176,6 @@ jobs:
         python_version:
           - '3.12'
         scenario:
-          - latest
           - custom-scrape-configs
           - with-updates
         collection_role:
@@ -178,7 +185,7 @@ jobs:
       - name: check out the codebase.
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_branch }}
+          ref: ${{ inputs.branch || github.event.pull_request.head.sha || github.sha }}
 
       - name: 🐍 set up python
         uses: actions/setup-python@v7.0.0

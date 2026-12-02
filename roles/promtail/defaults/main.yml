@@ -2,12 +2,28 @@
 
 promtail_version: "3.5.0"
 
-promtail_release: {}
+# promtail_state: installed
+
+promtail_system_user:
+  owner: promtail
+  group: promtail
+
+promtail_system_service:
+  state: started
+  enabled: true
+
+promtail_release:
+  provider: github
+  host: https://github.com
+  project:  grafana
+  repository: loki
+  file: "promtail-{{ ansible_facts.system | lower }}-{{ system_architecture }}.zip"
+  binary: "promtail-{{ ansible_facts.system | lower }}-{{ system_architecture }}"
 
 # promtail_release_download_url: https://github.com/grafana/loki/releases
 
-promtail_system_user: promtail
-promtail_system_group: promtail
+# promtail_system_user: promtail
+# promtail_system_group: promtail
 promtail_config_dir: /etc/promtail
 promtail_storage_dir: /var/lib/promtail
 
