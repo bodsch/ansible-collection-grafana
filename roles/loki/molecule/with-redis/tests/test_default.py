@@ -61,7 +61,7 @@ def test_open_port(host, get_vars):
 
     loki_server = get_vars.get("loki_config_server")
 
-    print(pp_json(loki_server))
+    print(loki_server)
 
     address = loki_server.get("http_listen_address")
     port = loki_server.get("http_listen_port")
