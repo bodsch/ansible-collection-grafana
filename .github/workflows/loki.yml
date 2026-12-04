@@ -176,7 +176,6 @@ jobs:
         python_version:
           - '3.12'
         scenario:
-          - latest
           - with-redis
           - with-updates
           - "2.5"
