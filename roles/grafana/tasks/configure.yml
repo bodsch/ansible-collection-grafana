@@ -46,8 +46,8 @@
     grafana_config_unified_alerting: "{{ grafana_defaults_config_unified_alerting | combine(grafana_config_unified_alerting, recursive=True) }}"
     grafana_config_users: "{{ grafana_defaults_config_users | combine(grafana_config_users, recursive=True) }}"
     grafana_config_ldap: "{{ grafana_defaults_config_ldap | combine(grafana_config_ldap, recursive=True) }}"
-    grafana_api: "{{ grafana_defaults_api | combine(grafana_api, recursive=True) }}"
-    grafana_service_accounts: "{{ grafana_defaults_service_accounts | combine(grafana_service_accounts, recursive=True) }}"
+    # grafana_api: "{{ grafana_defaults_api | combine(grafana_api, recursive=True) }}"
+    # grafana_service_accounts: "{{ grafana_defaults_service_accounts | combine(grafana_service_accounts, recursive=True) }}"
   no_log: true
 
 - name: create grafana.ini
