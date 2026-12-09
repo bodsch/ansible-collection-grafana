@@ -1,6 +1,8 @@
 ---
 
 - name: detect our installation path '{{ loki_install_path | dirname }}'
+  when:
+    - not running_in_check_mode
   ansible.builtin.stat:
     path: "{{ loki_install_path | dirname }}"
     get_checksum: false
@@ -9,6 +11,7 @@
 
 - name: old installation
   when:
+    - not running_in_check_mode
     - stat_loki_path is defined
     - stat_loki_path.stat is defined
     - stat_loki_path.stat.isdir is defined
@@ -35,6 +38,8 @@
         path: "{{ stat_loki_path.stat.path }}"
 
 - name: flush handlers
+  when:
+    - not running_in_check_mode
   ansible.builtin.meta: flush_handlers
 
 ...

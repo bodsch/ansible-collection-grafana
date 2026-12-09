@@ -1,19 +1,25 @@
 ---
 
 - name: restart loki if needed
+  when:
+    - not running_in_check_mode
   ansible.builtin.meta: flush_handlers
 
-- name: verify config
+- name: verify loki config
+  when:
+    - not running_in_check_mode
   become: true
   bodsch.grafana.loki_verify_config:
     log_level: debug
     config_file: "{{ loki_config_dir }}/loki.yml"
 
 - name: ensure loki is enabled on boot
+  when:
+    - not running_in_check_mode
   become: true
   ansible.builtin.service:
     name: loki
-    enabled: true
-    state: started
+    state: "{{ loki_system_service.state | default('started') }}"
+    enabled: "{{ loki_system_service.enabled | default(true) | bool }}"
 
 ...

@@ -288,14 +288,6 @@ loki_defaults_release:
   api_url: https://api.github.com/repos/grafana/loki/releases
   file: "-{{ loki_version }}.{{ ansible_facts.system | lower }}-{{ system_architecture }}.zip"
 
-# loki_defaults_release:
-#   provider: github
-#   host: https://github.com
-#   project:  prometheus
-#   repository: alertmanager
-#   file: "alertmanager-{{ alertmanager_version }}.{{ ansible_facts.system | lower }}-{{ system_architecture }}.tar.gz"
-#   binary: alertmanager
-
 go_arch_map:
   x86_64: 'amd64'
   aarch64: 'arm64'
