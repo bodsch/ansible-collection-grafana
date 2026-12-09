@@ -2,6 +2,7 @@ import json
 import re
 import time
 from pathlib import Path
+from packaging.version import Version
 from typing import Dict, List, Optional, Tuple, Union
 
 import requests
@@ -17,7 +18,7 @@ class Grafana:
         Initialisiert die Klasse mit einem Ansible-Modulobjekt, setzt Header und Base-URL.
         """
         self.module = module
-        self.module.log(msg=f"Grafana::__init__(server={server}, auth={auth})")
+        # self.module.log(msg=f"Grafana::__init__(server={server}, auth={auth})")
 
         self.grafana_server = server
 
@@ -33,7 +34,7 @@ class Grafana:
 
     def settings(self):
         """ """
-        self.module.log(msg="Grafana::settings(self)")
+        # self.module.log(msg="Grafana::settings(self)")
 
         url = f"{self.grafana_server}/api/frontend/settings"
 
@@ -41,14 +42,14 @@ class Grafana:
 
     def version(self):
         """ """
-        self.module.log(msg="Grafana::version(self)")
+        # self.module.log(msg="Grafana::version(self)")
 
         version = None
         major_version = None
 
         status_code, self.grafana_settings = self.settings()
 
-        self.module.log(msg=f"  {self.grafana_settings}")
+        # self.module.log(msg=f"  {self.grafana_settings}")
 
         if self.grafana_settings and isinstance(self.grafana_settings, dict):
             """ """
@@ -71,6 +72,15 @@ class Grafana:
         """
         self.module.log(msg="Grafana::list_api_keys(self)")
 
+        major_version = self.grafana_version.get("major_version", "10")
+
+        if (Version(major_version) >= Version("11")):
+            status_code = 409
+            error = True
+            msg = "this endpoint has been removed, please use POST /api/serviceaccounts and POST /api/serviceaccounts/{id}/tokens instead"
+
+            return (status_code, error, msg)
+
         url = f"{self.grafana_server}/api/auth/keys"
 
         error = True
@@ -81,16 +91,18 @@ class Grafana:
         if status_code == 200:
             error = False
 
-        self.module.log(msg=f" - error   {error}")
-        self.module.log(msg=f" - output  {output}")
+        # self.module.log(msg=f" - error   {error}")
+        # self.module.log(msg=f" - output  {output}")
 
         return (status_code, error, output)
 
     def create_api_key(self, data):
         """ """
-        self.module.log(msg=f"Grafana::create_api_key(self, {data})")
+        # self.module.log(msg=f"Grafana::create_api_key(self, {data})")
 
-        if int(self.grafana_version.get("major_version", 10)) >= 11:
+        major_version = self.grafana_version.get("major_version", 10)
+
+        if (Version(major_version) >= Version("11")):
 
             status_code = 409
             error = True
@@ -135,7 +147,17 @@ class Grafana:
 
     def remove_api_key(self, id):
         """ """
-        self.module.log(msg=f"Grafana::remove_api_key(self, {id})")
+        # self.module.log(msg=f"Grafana::remove_api_key(self, {id})")
+
+        major_version = self.grafana_version.get("major_version", 10)
+
+        if (Version(major_version) >= Version("11")):
+
+            status_code = 409
+            error = True
+            msg = "this endpoint has been removed, please use POST /api/serviceaccounts and POST /api/serviceaccounts/{id}/tokens instead"
+
+            return (status_code, error, msg)
 
         url = f"{self.grafana_server}/api/auth/keys/{key_id}"
 
@@ -312,16 +334,16 @@ class Grafana:
         # if key_id:
         #    uri += f"/{key_id}"
 
-        self.module.log(
-            msg="------------------------------------------------------------------"
-        )
-        self.module.log(msg=f" url    : {url}")
-        self.module.log(msg=f" method : {method}")
-        self.module.log(msg=f" data   : {data}")
-        self.module.log(msg=f" headers: {headers}")
-        self.module.log(
-            msg="------------------------------------------------------------------"
-        )
+        # self.module.log(
+        #     msg="------------------------------------------------------------------"
+        # )
+        # self.module.log(msg=f" url    : {url}")
+        # self.module.log(msg=f" method : {method}")
+        # self.module.log(msg=f" data   : {data}")
+        # self.module.log(msg=f" headers: {headers}")
+        # self.module.log(
+        #     msg="------------------------------------------------------------------"
+        # )
 
         try:
 
