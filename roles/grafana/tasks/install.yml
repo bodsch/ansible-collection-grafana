@@ -233,6 +233,7 @@
     name: grafana
     facts:
       edition: "{{ grafana_edition }}"
+      install_path: "{{ grafana_install_path }}"
       version: "{{ _grafana_version.versions }}"
 
 - name: python support

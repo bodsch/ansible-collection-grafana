@@ -20,7 +20,6 @@
         - default.yaml
       skip: true
 
-
 - name: detect ansible check_mode
   bodsch.core.check_mode:
   register: _check_mode
