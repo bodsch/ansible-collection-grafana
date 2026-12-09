@@ -2,124 +2,66 @@
 
 - name: user and group handling
   when:
-    - promtail_system_user != "root" or promtail_system_group != "root"
+    - not running_in_check_mode
+    - promtail_system_user.owner != "root"
   block:
     - name: create promtail group
       ansible.builtin.group:
-        name: "{{ promtail_system_group }}"
+        name: "{{ promtail_system_user.group }}"
         state: present
         system: true
-      when:
-        - promtail_system_group != "root"
 
     - name: create promtail user
       ansible.builtin.user:
-        name: "{{ promtail_system_user }}"
-        groups: "{{ promtail_system_group }}"
+        name: "{{ promtail_system_user.owner }}"
+        groups: "{{ promtail_system_user.group }}"
         append: true
         shell: /usr/sbin/nologin
         system: true
         createhome: false
         home: /nonexistent
-      when:
-        - promtail_system_user != "root"
-
-    - name: add user {{ promtail_system_user }} to additional groups
-      ansible.builtin.user:
-        name: "{{ promtail_system_user }}"
-        groups: "{{ item }}"
-        append: true
-        state: present
-      loop: "{{ promtail_additional_groups }}"
-      loop_control:
-        label: "add {{ promtail_system_user }} to group {{ item }}"
 
 - name: create install directory
+  when:
+    - not running_in_check_mode
   ansible.builtin.file:
     path: "{{ promtail_install_path }}"
     state: directory
-    owner: "{{ promtail_system_user }}"
-    group: "{{ promtail_system_group }}"
+    owner: "{{ promtail_system_user.owner }}"
+    group: "{{ promtail_system_user.group }}"
     mode: "0755"
 
-- name: detect extracted binary file for promtail on '{{ promtail_delegate_to }}'
-  become: false
-  delegate_to: "{{ promtail_delegate_to }}"
-  run_once: "{{ 'false' if promtail_direct_download else 'true' }}"
-  ansible.builtin.stat:
-    path: "{{ promtail_local_tmp_directory }}/promtail-linux-amd64"
-  register: stat_file_binary
-
-- name: fail when extracted binary are missing
-  ansible.builtin.fail:
-    msg: "missing extracted binary on ansible controller"
+- name: deploy and activate promtail version {{ promtail_version }}
   when:
-    - not stat_file_binary.stat.exists
-
-- name: detect installed promtail binary
-  ansible.builtin.stat:
-    path: "{{ promtail_install_path }}/promtail"
-  register: stat_promtail_binary
-
-- name: detect activated promtail binary
-  ansible.builtin.stat:
-    path: /usr/bin/promtail
-  register: stat_promtail_activated
-
-- name: install and activate promtail
-  when:
-    - (stat_promtail_binary.stat is defined and not stat_promtail_binary.stat.exists | default('false')) or
-      not stat_promtail_activated.stat | bodsch.core.linked_version(promtail_install_path, promtail_version)
-  block:
-    - name: propagate promtail binaries
-      ansible.builtin.copy:
-        src: "{{ promtail_local_tmp_directory }}/promtail-linux-amd64"
-        dest: "{{ promtail_install_path }}/promtail"
-        mode: "0755"
-        owner: "{{ promtail_system_user }}"
-        group: "{{ promtail_system_group }}"
-        remote_src: "{{ 'true' if promtail_direct_download else 'false' }}"
-      when:
-        - stat_file_binary.stat.exists
-
-    - name: make files executable
-      ansible.builtin.file:
-        path: "{{ promtail_install_path }}/promtail"
-        mode: "0755"
-        owner: "{{ promtail_system_user }}"
-        group: "{{ promtail_system_group }}"
-
-    - name: create link to binary
-      ansible.builtin.file:
-        src: "{{ promtail_install_path }}/promtail"
-        dest: /usr/bin/promtail
-        state: link
-        force: true
-      notify:
-        - restart promtail
-
-  rescue:
-    - name: delete install directory
-      ansible.builtin.file:
-        path: "{{ promtail_install_path }}"
-        state: absent
-
-    - name: exit with fail
-      ansible.builtin.fail:
-        msg: A serious error occurred during the installation of the binary.
-
-- name: create promtail data directory
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: directory
-    owner: "{{ promtail_system_user }}"
-    group: "{{ promtail_system_group }}"
+    - not running_in_check_mode
+  bodsch.core.deploy_and_activate:
+    src_dir: "{{ promtail_local_tmp_directory }}"
+    install_dir: "{{ promtail_install_path }}"
+    link_dir: "/usr/bin"
+    remote_src: "{{ ('true' if promtail_direct_download else 'false') | bool }}"
+    owner: "{{ promtail_system_user.owner }}"
+    group: "{{ promtail_system_user.group }}"
     mode: "0755"
-  loop:
-    - "{{ promtail_storage_dir }}"
+    items:
+      - src: "{{ promtail_release.binary }}"
+        name: promtail
+        link_name: promtail
+  notify:
+    - restart promtail
+
+- name: create promtail directories
+  when:
+    - not running_in_check_mode
+  bodsch.core.directories:
+    owner: "{{ promtail_system_user.owner }}"
+    group: "{{ promtail_system_user.group }}"
+    mode: "0755"
+    paths:
+      - path: "{{ promtail_storage_dir }}"
 
 - name: systemd
   when:
+    - not running_in_check_mode
     - ansible_facts.service_mgr | lower == "systemd"
   block:
     - name: create promtail run configuration
@@ -128,10 +70,10 @@
         dest: "{{ promtail_defaults_directory }}/promtail"
         force: true
         owner: root
-        group: "{{ promtail_system_group }}"
+        group: "{{ promtail_system_user.group }}"
         mode: "0640"
       notify:
-        - restart promtail
+        - reload promtail
 
     - name: create systemd service unit
       ansible.builtin.template:
@@ -142,10 +84,10 @@
         mode: "0644"
       notify:
         - daemon-reload
-        - restart promtail
 
 - name: openrc
   when:
+    - not running_in_check_mode
     - ansible_facts.service_mgr | lower == "openrc"
   block:
     - name: create openrc service configuration
@@ -165,9 +107,184 @@
         mode: "0750"
 
 - name: create custom fact file
+  when:
+    - not running_in_check_mode
   bodsch.core.facts:
     name: promtail
     facts:
       version: "{{ promtail_version }}"
 
 ...
+
+#
+# - name: user and group handling
+#   when:
+#     - promtail_system_user != "root" or promtail_system_group != "root"
+#   block:
+#     - name: create promtail group
+#       ansible.builtin.group:
+#         name: "{{ promtail_system_group }}"
+#         state: present
+#         system: true
+#       when:
+#         - promtail_system_group != "root"
+#
+#     - name: create promtail user
+#       ansible.builtin.user:
+#         name: "{{ promtail_system_user }}"
+#         groups: "{{ promtail_system_group }}"
+#         append: true
+#         shell: /usr/sbin/nologin
+#         system: true
+#         createhome: false
+#         home: /nonexistent
+#       when:
+#         - promtail_system_user != "root"
+#
+#     - name: add user {{ promtail_system_user }} to additional groups
+#       ansible.builtin.user:
+#         name: "{{ promtail_system_user }}"
+#         groups: "{{ item }}"
+#         append: true
+#         state: present
+#       loop: "{{ promtail_additional_groups }}"
+#       loop_control:
+#         label: "add {{ promtail_system_user }} to group {{ item }}"
+#
+# - name: create install directory
+#   ansible.builtin.file:
+#     path: "{{ promtail_install_path }}"
+#     state: directory
+#     owner: "{{ promtail_system_user }}"
+#     group: "{{ promtail_system_group }}"
+#     mode: "0755"
+#
+# - name: detect extracted binary file for promtail on '{{ promtail_delegate_to }}'
+#   become: false
+#   delegate_to: "{{ promtail_delegate_to }}"
+#   run_once: "{{ 'false' if promtail_direct_download else 'true' }}"
+#   ansible.builtin.stat:
+#     path: "{{ promtail_local_tmp_directory }}/promtail-linux-amd64"
+#   register: stat_file_binary
+#
+# - name: fail when extracted binary are missing
+#   ansible.builtin.fail:
+#     msg: "missing extracted binary on ansible controller"
+#   when:
+#     - not stat_file_binary.stat.exists
+#
+# - name: detect installed promtail binary
+#   ansible.builtin.stat:
+#     path: "{{ promtail_install_path }}/promtail"
+#   register: stat_promtail_binary
+#
+# - name: detect activated promtail binary
+#   ansible.builtin.stat:
+#     path: /usr/bin/promtail
+#   register: stat_promtail_activated
+#
+# - name: install and activate promtail
+#   when:
+#     - (stat_promtail_binary.stat is defined and not stat_promtail_binary.stat.exists | default('false')) or
+#       not stat_promtail_activated.stat | bodsch.core.linked_version(promtail_install_path, promtail_version)
+#   block:
+#     - name: propagate promtail binaries
+#       ansible.builtin.copy:
+#         src: "{{ promtail_local_tmp_directory }}/promtail-linux-amd64"
+#         dest: "{{ promtail_install_path }}/promtail"
+#         mode: "0755"
+#         owner: "{{ promtail_system_user }}"
+#         group: "{{ promtail_system_group }}"
+#         remote_src: "{{ 'true' if promtail_direct_download else 'false' }}"
+#       when:
+#         - stat_file_binary.stat.exists
+#
+#     - name: make files executable
+#       ansible.builtin.file:
+#         path: "{{ promtail_install_path }}/promtail"
+#         mode: "0755"
+#         owner: "{{ promtail_system_user }}"
+#         group: "{{ promtail_system_group }}"
+#
+#     - name: create link to binary
+#       ansible.builtin.file:
+#         src: "{{ promtail_install_path }}/promtail"
+#         dest: /usr/bin/promtail
+#         state: link
+#         force: true
+#       notify:
+#         - restart promtail
+#
+#   rescue:
+#     - name: delete install directory
+#       ansible.builtin.file:
+#         path: "{{ promtail_install_path }}"
+#         state: absent
+#
+#     - name: exit with fail
+#       ansible.builtin.fail:
+#         msg: A serious error occurred during the installation of the binary.
+#
+# - name: create promtail data directory
+#   ansible.builtin.file:
+#     path: "{{ item }}"
+#     state: directory
+#     owner: "{{ promtail_system_user }}"
+#     group: "{{ promtail_system_group }}"
+#     mode: "0755"
+#   loop:
+#     - "{{ promtail_storage_dir }}"
+#
+# - name: systemd
+#   when:
+#     - ansible_facts.service_mgr | lower == "systemd"
+#   block:
+#     - name: create promtail run configuration
+#       ansible.builtin.template:
+#         src: "promtail.j2"
+#         dest: "{{ promtail_defaults_directory }}/promtail"
+#         force: true
+#         owner: root
+#         group: "{{ promtail_system_group }}"
+#         mode: "0640"
+#       notify:
+#         - restart promtail
+#
+#     - name: create systemd service unit
+#       ansible.builtin.template:
+#         src: "init/systemd/promtail.service.j2"
+#         dest: "{{ systemd_lib_directory }}/promtail.service"
+#         owner: root
+#         group: root
+#         mode: "0644"
+#       notify:
+#         - daemon-reload
+#         - restart promtail
+#
+# - name: openrc
+#   when:
+#     - ansible_facts.service_mgr | lower == "openrc"
+#   block:
+#     - name: create openrc service configuration
+#       ansible.builtin.template:
+#         src: "init/openrc/conf.d/promtail.j2"
+#         dest: "/etc/conf.d/promtail"
+#         owner: root
+#         group: root
+#         mode: "0644"
+#
+#     - name: create openrc init configuration
+#       ansible.builtin.template:
+#         src: "init/openrc/init.d/promtail.j2"
+#         dest: "/etc/init.d/promtail"
+#         owner: root
+#         group: root
+#         mode: "0750"
+#
+# - name: create custom fact file
+#   bodsch.core.facts:
+#     name: promtail
+#     facts:
+#       version: "{{ promtail_version }}"
+#
+# ...

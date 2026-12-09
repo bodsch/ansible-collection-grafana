@@ -2,6 +2,18 @@
 
 loki_version: "3.5.0"
 
+# loki_state: installed
+
+loki_system_user:
+  owner: loki
+  group: loki
+
+loki_system_service:
+  state: started
+  enabled: true
+  service: loki
+  max_runtime: ""     # 7d
+
 loki_scm:
   use_tags: true
   without_beta: false
@@ -11,21 +23,19 @@ loki_scm:
     - ".*beta"
     - ".*rc"
 
-loki_release: {}
-  # github_url: https://github.com/grafana/loki/releases
-  # api_url: https://api.github.com/repos/grafana/loki/releases
-  # file: "-{{ loki_version }}.{{ ansible_facts.system | lower }}-{{ system_architecture }}.zip"
+loki_release:
+  provider: github
+  host: https://github.com
+  project:  grafana
+  repository: loki
+  file: "-{{ loki_version }}.{{ ansible_facts.system | lower }}-{{ system_architecture }}.zip"
 
-loki_system_user: loki
-loki_system_group: loki
+# loki_system_user: loki
+# loki_system_group: loki
 loki_config_dir: /etc/loki
 loki_storage_dir: /var/lib/loki
 
 loki_direct_download: false
-
-loki_service:
-  restart: false
-  max_runtime: 7d
 
 # A comma-separated list of components to run.
 # The default value "all" runs Loki in single binary mode.

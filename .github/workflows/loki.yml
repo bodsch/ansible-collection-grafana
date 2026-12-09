@@ -5,15 +5,10 @@ name: loki
 on:
   workflow_dispatch:
     inputs:
-      logLevel:
-        description: 'Log level'
-        required: true
-        default: 'warning'
-        type: choice
-        options:
-          - info
-          - warning
-          - debug
+      branch:
+        description: "branch to test"
+        required: false
+
   push:
     branches:
       - 'main'
@@ -21,12 +16,11 @@ on:
       - 'fix/**'
       - '!doc/**'
     paths:
-      - "!Makefile"
-      - "!README.md"
       - 'roles/loki/**'
       - '.github/workflows/loki.yml'
-      - '.config/ansible-lint.yml'
-      - '.yamllint'
+      - "!Makefile"
+      - "!README.md"
+
   pull_request:
     branches:
       - 'main'
@@ -34,12 +28,14 @@ on:
       - 'fix/**'
       - '!doc/**'
     paths:
-      - "!Makefile"
-      - "!README.md"
       - 'roles/loki/**'
       - '.github/workflows/loki.yml'
-      - '.config/ansible-lint.yml'
-      - '.yamllint'
+      - "!Makefile"
+      - "!README.md"
+
+concurrency:
+  group: loki-ci-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 env:
   COLLECTION_NAMESPACE: bodsch
@@ -68,6 +64,8 @@ jobs:
     steps:
       - name: check out the codebase.
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.branch || github.event.pull_request.head.sha || github.sha }}
 
       - name: 🐍 set up python
         uses: actions/setup-python@v7.0.0
@@ -126,6 +124,8 @@ jobs:
     steps:
       - name: check out the codebase.
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.branch || github.event.pull_request.head.sha || github.sha }}
 
       - name: 🐍 set up python
         uses: actions/setup-python@v7.0.0
@@ -176,7 +176,6 @@ jobs:
         python_version:
           - '3.12'
         scenario:
-          - latest
           - with-redis
           - with-updates
           - "2.5"
@@ -190,7 +189,7 @@ jobs:
       - name: check out the codebase.
         uses: actions/checkout@v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_branch }}
+          ref: ${{ inputs.branch || github.event.pull_request.head.sha || github.sha }}
 
       - name: 🐍 set up python
         uses: actions/setup-python@v7.0.0

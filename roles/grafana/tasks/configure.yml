@@ -46,8 +46,8 @@
     grafana_config_unified_alerting: "{{ grafana_defaults_config_unified_alerting | combine(grafana_config_unified_alerting, recursive=True) }}"
     grafana_config_users: "{{ grafana_defaults_config_users | combine(grafana_config_users, recursive=True) }}"
     grafana_config_ldap: "{{ grafana_defaults_config_ldap | combine(grafana_config_ldap, recursive=True) }}"
-    grafana_api: "{{ grafana_defaults_api | combine(grafana_api, recursive=True) }}"
-    grafana_service_accounts: "{{ grafana_defaults_service_accounts | combine(grafana_service_accounts, recursive=True) }}"
+    # grafana_api: "{{ grafana_defaults_api | combine(grafana_api, recursive=True) }}"
+    # grafana_service_accounts: "{{ grafana_defaults_service_accounts | combine(grafana_service_accounts, recursive=True) }}"
   no_log: true
 
 - name: create grafana.ini
@@ -58,29 +58,34 @@
     dest: "{{ grafana_config_dir }}/grafana.ini"
     force: true
     owner: root
-    group: "{{ grafana_system_group }}"
+    group: "{{ grafana_system_user.group }}"
     mode: "0640"
   no_log: true
   notify:
-    - validate config
+    - validate grafana config
     - restart grafana
+
+- name: flush ansible handlers to start grafana-server
+  when:
+    - not running_in_check_mode
+  ansible.builtin.meta: flush_handlers
 
 - name: create ldap.toml
   when:
     - not running_in_check_mode
     - grafana_config_auth is defined
     - grafana_config_auth.ldap is defined
-    - grafana_config_auth.ldap.enabled | default('false') | bool
+    - grafana_config_auth.ldap.enabled | default(false) | bool
   ansible.builtin.template:
     src: "grafana/ldap.toml.j2"
     dest: "{{ grafana_config_dir }}/ldap.toml"
     force: true
     owner: root
-    group: "{{ grafana_system_group }}"
+    group: "{{ grafana_system_user.group }}"
     mode: "0640"
   no_log: true
   notify:
-    - validate config
+    - validate grafana config
     - restart grafana
 
 - name: flush ansible handlers to start grafana-server
@@ -105,35 +110,5 @@
     delay: 2
     msg: "Timeout to find {{ grafana_pidfile }}"
   ignore_errors: false
-
-# TODO
-# move to own roles
-
-# - name: manage grafana API keys
-#   ansible.builtin.include_tasks: configure/api_keys.yml
-#   when:
-#     - grafana_api is defined
-#     - grafana_api.keys is defined
-#
-# - name: manage grafana service accounts
-#   ansible.builtin.include_tasks: configure/service_accounts.yml
-#   when:
-#     - grafana_service_accounts is defined
-#     - grafana_service_accounts.accounts is defined
-#
-# - name: manage grafana plugins
-#   ansible.builtin.include_tasks: configure/plugins.yml
-#   when:
-#     - grafana_plugins | default([]) | count > 0
-#
-# # - name: notifications
-# #   include_tasks: configure/notifications.yml
-# #   when:
-# #     - grafana_alert_notifications | default([]) | count > 0
-#
-# - name: manage grafana datasources
-#   ansible.builtin.include_tasks: configure/datasources.yml
-#   when:
-#     - grafana_datasources | default({}) | count > 0
 
 ...

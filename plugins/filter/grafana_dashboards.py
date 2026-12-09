@@ -1,25 +1,27 @@
 # python 3 headers, required if submitting to Ansible
 
-from __future__ import absolute_import, print_function
-
-__metaclass__ = type
+import hashlib
 
 from ansible.utils.display import Display
 
 display = Display()
 
 
-class FilterModule(object):
+class FilterModule:
     """ """
 
     def filters(self):
         return {
-            "sub_directories": self.reduce_path,
-            "dashboard_hash": self.hash,
+            "sub_directories": self.sub_directories,
+            "dashboard_hash": self.dashboard_hash,
         }
 
-    def reduce_path(self, data, path_reduce, uniq=True):
+    def sub_directories(self, data, path_reduce, uniq=True):
         """ """
+        display.v(
+            f"bodsch.grafana.sub_directories(data: {data}, path_reduce: {path_reduce}, uniq: {uniq})"
+        )
+
         file_list = []
 
         if isinstance(data, dict):
@@ -46,11 +48,21 @@ class FilterModule(object):
 
         return file_list
 
-    def hash(self, data, path):
+    def dashboard_hash(self, data: dict = {}):
         """ """
-        string = f"{data}/{path}"
-        import hashlib
+        display.v(f"bodsch.grafana.dashboard_hash(data: {data})")
 
-        _bytes = string.encode("utf-8")
-        hash = hashlib.sha256(_bytes)
-        return hash.hexdigest()
+        if isinstance(data, dict):
+            """ """
+            _url = data.get("url", "")
+            _version = data.get("version", "")
+
+            if len(_url) > 0 and len(_version) > 0:
+                string = f"{_url}/{_version}"
+
+                _bytes = string.encode("utf-8")
+                hash = hashlib.sha256(_bytes)
+
+                return hash.hexdigest()
+
+        return None

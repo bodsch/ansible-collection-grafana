@@ -1,6 +1,25 @@
 ---
 
-grafana_version: 12.0.0
+grafana_version: 12.4.15
+
+# grafana_state: installed
+
+grafana_system_user:
+  owner: grafana
+  group: grafana
+
+grafana_system_service:
+  state: started
+  enabled: true
+  service: grafana
+
+grafana_release:
+  provider: github
+  github_url: https://github.com/grafana/grafana/releases
+  download_url: https://dl.grafana.com/{{ grafana_edition }}/release
+  api_url: https://api.github.com/repos/grafana/grafana/releases
+  file: "grafana{{ '-enterprise' if grafana_edition == 'enterprise' else '' }}-{{ grafana_version }}.{{ ansible_facts.system | lower }}-{{ system_architecture }}.tar.gz"
+  binary: grafana
 
 grafana_scm:
   use_tags: true
@@ -14,10 +33,6 @@ grafana_scm:
 # enterprise or oss
 grafana_edition: oss
 
-grafana_release: {}
-
-grafana_system_user: grafana
-grafana_system_group: grafana
 grafana_config_dir: /etc/grafana
 grafana_data_dir: "{{ grafana_config_paths.data }}"
 grafana_share_dir: /usr/share/grafana
@@ -25,19 +40,19 @@ grafana_log_dir: "{{ grafana_config_paths.logs }}"
 
 grafana_direct_download: false
 
-grafana_provisioning:
-  # Should we use the provisioning capability when possible (provisioning require grafana >= 5.0)
-  enabled: true
-  # Should the provisioning be kept synced.
-  # If true, previous provisioned objects will be removed if not referenced anymore.
-  keep_synced: false
+# grafana_provisioning:
+#   # Should we use the provisioning capability when possible (provisioning require grafana >= 5.0)
+#   enabled: true
+#   # Should the provisioning be kept synced.
+#   # If true, previous provisioned objects will be removed if not referenced anymore.
+#   keep_synced: false
 
-grafana_datasources: {}
-grafana_plugins: []
+# grafana_datasources: {}
+# grafana_plugins: []
 grafana_alert_notifications: {}
 
-grafana_api: {}
-grafana_service_accounts: {}
+# grafana_api: {}
+# grafana_service_accounts: {}
 
 grafana_config_alerting: {}
 grafana_config_analytics: {}
@@ -73,7 +88,11 @@ grafana_config_quota: {}
 grafana_config_rbac: {}
 grafana_config_remote_cache: {}
 grafana_config_rendering: {}
-grafana_config_security: {}
+grafana_config_security:
+  admin_user: "admin"
+  admin_password: "admin"
+  secret_key: SW2YcwTIb9zpOOhoPsMm
+
 grafana_config_server: {}
 grafana_config_smtp: {}
 grafana_config_snapshots: {}

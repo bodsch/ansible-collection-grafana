@@ -1,4 +1,5 @@
 {# https://grafana.com/docs/loki/latest/configuration/#common #}
+
 {% if loki_config_common | default({}) | count > 0 %}
   {% import 'jinja_macros.j2' as tpl with context %}
   {%- set valid_keys = [

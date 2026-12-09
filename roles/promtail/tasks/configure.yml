@@ -1,15 +1,26 @@
 ---
 
 - name: create promtail configuration directories
-  ansible.builtin.file:
-    path: "{{ item }}"
-    state: directory
+  when:
+    - not running_in_check_mode
+  bodsch.core.directories:
     owner: root
-    group: "{{ promtail_system_group }}"
+    group: "{{ promtail_system_user.group }}"
     mode: "0770"
-  with_items:
-    - "{{ promtail_config_dir }}"
-    - "{{ promtail_config_dir }}/file_sd"
+    paths:
+      - path: "{{ promtail_config_dir }}"
+      - path: "{{ promtail_config_dir }}/file_sd"
+
+# - name: create promtail configuration directories
+#   ansible.builtin.file:
+#     path: "{{ item }}"
+#     state: directory
+#     owner: root
+#     group: "{{ promtail_system_user.group }}"
+#     mode: "0770"
+#   with_items:
+#     - "{{ promtail_config_dir }}"
+#     - "{{ promtail_config_dir }}/file_sd"
 
 - name: create promtail configuration
   ansible.builtin.template:
@@ -17,7 +28,7 @@
     dest: "{{ promtail_config_dir }}/promtail.yml"
     force: true
     owner: root
-    group: "{{ promtail_system_group }}"
+    group: "{{ promtail_system_user.group }}"
     mode: "0640"
   notify:
     - restart promtail

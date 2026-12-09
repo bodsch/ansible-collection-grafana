@@ -21,19 +21,20 @@
       {% endif %}
     {% endif %}
   {% endfor %}
-  {% if data.instance_interface_names is defined and
-         (data.instance_interface_names | bodsch.core.type == "list" and
-          data.instance_interface_names | count > 0)
-        or
-         (data.instance_interface_names | bodsch.core.type == "string"  and
-          data.instance_interface_names | string | length > 0) %}
+  {% if data.instance_interface_names is defined %}
+    {% if (data.instance_interface_names | bodsch.core.type == "list" and
+            data.instance_interface_names | count > 0)
+          or
+           (data.instance_interface_names | bodsch.core.type == "string"  and
+            data.instance_interface_names | string | length > 0) %}
 instance_interface_names:
-    {% if data.instance_interface_names | bodsch.core.type == "list" %}
-      {% for i in data.instance_interface_names %}
+      {% if data.instance_interface_names | bodsch.core.type == "list" %}
+        {% for i in data.instance_interface_names %}
   - {{ i }}
-      {% endfor %}
-    {% else %}
+        {% endfor %}
+      {% else %}
   - {{ data.instance_interface_names }}
+      {% endif %}
     {% endif %}
   {% endif %}
   {% if data.replication_factor is defined and

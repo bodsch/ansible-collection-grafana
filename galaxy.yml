@@ -3,7 +3,7 @@
 namespace: bodsch
 name: grafana
 
-version: 1.1.0
+version: 2.0.0
 
 readme: README.md
 
@@ -23,9 +23,12 @@ tags:
   - observability
 
 dependencies:
-  bodsch.core: ">=2.9.0"
-  bodsch.scm: "*"
+  ansible.utils: "*"
+  ansible.mysql: ">=5.0"
+  bodsch.core: ">=2.14.2"
+  bodsch.scm: ">=1.12.1"
   community.grafana: "*"
+  community.crypto: "*"
 
 repository: https://github.com/bodsch/ansible-collection-grafana
 documentation: https://github.com/bodsch/ansible-collection-grafana/README.md
@@ -33,12 +36,19 @@ homepage: https://github.com/bodsch/ansible-collection-grafana
 issues: https://github.com/bodsch/ansible-collection-grafana/issues
 
 build_ignore:
-  - "galaxy.yml"
   - "*.pyc"
   - "*.retry"
+  - "*/molecule"
   - ".ansible-lint"
+  - ".config"
   - ".editorconfig"
   - ".flake8"
+  - ".git"
+  - ".github"
   - ".gitignore"
   - ".yamllint"
-  - ".github"
+  - "Makefile"
+  - "galaxy.yml"
+  - "hooks"
+  - "test-requirements.txt"
+  - "tox.ini"

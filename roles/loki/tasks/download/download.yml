@@ -1,6 +1,8 @@
 ---
 
 - name: detect the downloaded archive
+  when:
+    - not running_in_check_mode
   become: false
   delegate_to: "{{ loki_delegate_to }}"
   run_once: "{{ 'false' if loki_direct_download else 'true' }}"
@@ -10,6 +12,7 @@
 
 - name: download
   when:
+    - not running_in_check_mode
     - stat_loki_archive.stat is defined
     - not stat_loki_archive.stat.exists | default('false')
   block:
